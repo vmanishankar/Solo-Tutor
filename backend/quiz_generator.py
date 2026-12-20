@@ -14,9 +14,11 @@ class QuizSchema(BaseModel):
     questions: List[QuizQuestion]
 
 class QuizGenerator:
+    # Initialize the OpenAI client used to generate quizzes.
     def __init__(self):
         self.openai_client = OpenAI()
 
+    # Generate structured quiz questions from the provided context.
     def generate_quiz_from_context(self, context: str, num_questions: int = 5) -> Dict[str, Any]:
         try:
             response = self.openai_client.beta.chat.completions.parse(
