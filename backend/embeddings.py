@@ -7,6 +7,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 class EmbeddingsService:
+    # Initialize the OpenAI and Supabase clients from environment settings.
     def __init__(self):
         self.openai_client = OpenAI(api_key=os.getenv("OPENAI_API_KEY", "dummy_key"))
         self.supabase_url = os.getenv("SUPABASE_URL", "https://dummy.supabase.co")
@@ -16,6 +17,7 @@ class EmbeddingsService:
         else:
             self.supabase_client = None
 
+    # Create an embedding vector for the supplied text.
     def get_embedding(self, text: str, model: str = "text-embedding-3-small") -> List[float]:
         try:
             text = text.replace("\n", " ")
@@ -26,6 +28,7 @@ class EmbeddingsService:
             random.seed(hash(text))
             return [random.uniform(-0.1, 0.1) for _ in range(1536)]
 
+    # Embed each document chunk and insert the records into Supabase.
     def store_document_chunks(self, document_id: str, chunks: List[str], metadata: dict = None) -> bool:
         if not self.supabase_client:
             return False
@@ -45,6 +48,7 @@ class EmbeddingsService:
         except Exception as e:
             return False
 
+    # Find stored chunks that match the query embedding.
     def query_similar_chunks(self, query: str, limit: int = 5) -> List[dict]:
         if not self.supabase_client:
             return []
