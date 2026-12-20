@@ -30,6 +30,7 @@ class QueryRequest(BaseModel):
 class YouTubeRequest(BaseModel):
     url: str
 
+# Report that the API service is running.
 @app.get("/")
 def health_check():
     return {
@@ -38,6 +39,7 @@ def health_check():
         "patent_filing": "Jain University, 2024"
     }
 
+# Read an uploaded document and schedule it for background ingestion.
 @app.post("/api/upload")
 async def upload_document(file: UploadFile = File(...), background_tasks: BackgroundTasks = BackgroundTasks()):
     content = await file.read()
@@ -46,10 +48,12 @@ async def upload_document(file: UploadFile = File(...), background_tasks: Backgr
     background_tasks.add_task(rag_pipeline.process_and_ingest_document, doc_id, text_content, {"filename": file.filename})
     return {"success": True, "document_id": doc_id, "filename": file.filename, "status": "ingesting"}
 
+# Answer a query using the RAG pipeline.
 @app.post("/api/query")
 def query_rag(request: QueryRequest):
     return rag_pipeline.answer_query(request.query, request.document_id)
 
+# Transcribe a YouTube video and ingest its transcript when available.
 @app.post("/api/transcribe-youtube")
 def transcribe_youtube(request: YouTubeRequest):
     result = audio_transcriber.get_youtube_transcript(request.url)
@@ -60,6 +64,7 @@ def transcribe_youtube(request: YouTubeRequest):
     rag_pipeline.process_and_ingest_document(f"yt-{result['video_id']}", result["text"], {"source": "youtube_video"})
     return {"success": True, "document_id": f"yt-{result['video_id']}", "text": result["text"][:200]}
 
+# Generate quiz questions from the submitted context.
 @app.post("/api/generate-quiz")
 def generate_quiz(context: str = Form(...), num_questions: int = Form(5)):
     return quiz_generator.generate_quiz_from_context(context, num_questions)
