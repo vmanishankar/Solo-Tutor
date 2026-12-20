@@ -4,14 +4,17 @@ from openai import OpenAI
 from backend.embeddings import EmbeddingsService
 
 class RAGPipeline:
+    # Initialize the embedding service and OpenAI client used by the pipeline.
     def __init__(self):
         self.embeddings_service = EmbeddingsService()
         self.openai_client = OpenAI()
 
+    # Normalize whitespace so text can be consistently split into chunks.
     def clean_text(self, text: str) -> str:
         text = re.sub(r'\s+', ' ', text)
         return text.strip()
 
+    # Split cleaned text into word-based chunks with overlap between chunks.
     def chunk_document(self, text: str, chunk_size: int = 800, overlap: int = 150) -> List[str]:
         cleaned_text = self.clean_text(text)
         words = cleaned_text.split(" ")
@@ -25,6 +28,7 @@ class RAGPipeline:
             i += (chunk_size - overlap)
         return chunks
 
+    # Chunk a document and store its chunks with the supplied source metadata.
     def process_and_ingest_document(self, doc_id: str, raw_text: str, source_metadata: dict) -> Dict[str, Any]:
         chunks = self.chunk_document(raw_text)
         if not chunks:
@@ -32,6 +36,7 @@ class RAGPipeline:
         success = self.embeddings_service.store_document_chunks(doc_id, chunks, source_metadata)
         return {"success": success, "chunks_count": len(chunks), "document_id": doc_id}
 
+    # Retrieve relevant context and use it to generate a sourced answer.
     def answer_query(self, query: str, document_filter: str = None) -> Dict[str, Any]:
         similar_chunks = self.embeddings_service.query_similar_chunks(query, limit=5)
         if not similar_chunks:
